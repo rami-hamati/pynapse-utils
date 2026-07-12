@@ -90,6 +90,7 @@ class SaveDialog(QDialog):
         rows = [
             ('Box ID:,', [BOX_ID]),
             ('Subject ID:,', [p_Control.Subject_ID.read()]),
+            ('Date:,', [session_date]),
             ('Event Number:,', list(range(1, p_Metric.EventNum.read() + 1))),
             ('Event Time (s):, ', event_times),
             ('Event Type:, ', event_types),
@@ -245,6 +246,7 @@ class Always:    # StateID = 0
         global event_times
         global event_types
         global session_start_time
+        global session_date
         global ratio_press_count
         global current_fr_ratio
         global reward_source
@@ -276,6 +278,7 @@ class Always:    # StateID = 0
         datalog.show()
 
         session_start_time = perf_counter()
+        session_date = time.strftime('%Y-%m-%d %H:%M:%S')
         p_State.switch(WaitPress)
 
     def s_Session_stop():
