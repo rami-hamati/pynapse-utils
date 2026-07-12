@@ -96,6 +96,7 @@ class SaveDialog(QDialog):
             ('Event Type:, ', event_types),
             ('Active Lever:,', [active_lever_label()]),
             ('FR Ratio:,', [p_Control.FR_Ratio.read()]),
+            ('Delay Duration:,', [p_Control.Delay_Duration.read()]),
             ('Habituation:,', ['ON' if p_Control.Habituation.read() == 1 else 'OFF']),
             ('Total Left Presses:,', [p_Metric.LeftPressCount.read()]),
             ('Total Right Presses:,', [p_Metric.RightPressCount.read()]),
@@ -148,7 +149,7 @@ MAX_PELLETS = 100               # session also ends once this many pellets are d
 NO_RESPONSE_TIMEOUT = 60        # s HouseLight stays ON waiting for a press
 PUNISH_DURATION = 5             # s HouseLight stays OFF after a missed response
 INACTIVE_PUNISH_DURATION = 10   # s HouseLight stays OFF (no free reward) after an inactive-lever press
-CUE_DELAY = 0.5                 # s between Cue ON and pellet delivery (active-lever reward)
+CUE_DELAY = [p_Control.Delay_Duration.read()] # s between Cue ON and pellet delivery (active-lever reward)
 PELLET_PULSE = 0.5              # s TTL pulse duration for Pellet_Disp
 HAB_ITI_LOW = 20                # s minimum wait for a free (habituation) pellet
 HAB_ITI_HIGH = 60               # s maximum wait for a free (habituation) pellet
