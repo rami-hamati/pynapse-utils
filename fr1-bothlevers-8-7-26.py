@@ -89,7 +89,7 @@ class SaveDialog(QDialog):
             return
         rows = [
             ('Box ID:,', [BOX_ID]),
-            ('Subject ID', [p_Control.Subject_ID.read()]),
+            ('Subject ID:,', [p_Control.Subject_ID.read()]),
             ('Event Number:,', list(range(1, p_Metric.EventNum.read() + 1))),
             ('Event Time (s):, ', event_times),
             ('Event Type:, ', event_types),
