@@ -310,6 +310,8 @@ class WaitPress:    # StateID = 100
         ratio_press_count = 0
         current_fr_ratio = p_Control.FR_Ratio.read()
         p_Rig.HouseLight.turnOn()
+        p_Rig.Left_Cue.turnOff()
+        p_Rig.Right_Cue.turnOff()
         p_State.setTimeout(NO_RESPONSE_TIMEOUT, Punish)
         if p_Control.Habituation.read() == 1:
             p_Timer.Habit.setPeriod(random.uniform(HAB_ITI_LOW, HAB_ITI_HIGH))
@@ -413,12 +415,15 @@ class PelletDrop:    # StateID = 130
         else:
             p_State.switch(WaitPress)
 
-# Post-reward lockout: HouseLight stays ON but presses earn no FR credit and no reward
-# for POST_REWARD_TIMEOUT seconds. Presses are counted and logged only. On expiry the
-# task returns to WaitPress, which opens a fresh response window.
+# Post-reward lockout: HouseLight OFF and BOTH cue lights ON, but presses earn no FR
+# credit and no reward for POST_REWARD_TIMEOUT seconds. Presses are counted and logged
+# only. On expiry the task returns to WaitPress, which turns the cues off, brings the
+# HouseLight back on, and opens a fresh response window.
 class RewardTimeout:    # StateID = 140
     def s_State_enter():
-        p_Rig.HouseLight.turnOn()
+        p_Rig.HouseLight.turnOff()
+        p_Rig.Left_Cue.turnOn()
+        p_Rig.Right_Cue.turnOn()
         p_State.setTimeout(POST_REWARD_TIMEOUT, WaitPress)
 
     def s_Left_Lever_Press_rise():
