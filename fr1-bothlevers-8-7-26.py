@@ -88,6 +88,7 @@ class SaveDialog(QDialog):
             self.close()
             return
         rows = [
+            ('Reward Type:,', [REWARD_TYPE]),
             ('Box ID:,', [BOX_ID]),
             ('Subject ID:,', [p_Control.Subject_ID.read()]),
             ('Date:,', [session_date]),
@@ -143,13 +144,15 @@ global save
 #######################################################
                 ## PARAMETERS ##
 #######################################################
+REWARD_TYPE = 'Nicotine Vapour' # for the save file header
 BOX_ID = 8                      # behaviour box identifier shown in window titles and save labels
 SESSION_DURATION = 60 * 60      # total session length (s)
 MAX_PELLETS = 100               # session also ends once this many pellets are delivered
 NO_RESPONSE_TIMEOUT = 60        # s HouseLight stays ON waiting for a press
 PUNISH_DURATION = 5             # s HouseLight stays OFF after a missed response
 INACTIVE_PUNISH_DURATION = 10   # s HouseLight stays OFF (no free reward) after an inactive-lever press
-PELLET_PULSE = 0.5              # s TTL pulse duration for Pellet_Disp
+POST_REWARD_TIMEOUT = 20        # s after a rewarded press: presses logged only, no reward delivery
+PELLET_PULSE = 2                # s TTL pulse duration for Pellet_Disp
 HAB_ITI_LOW = 20                # s minimum wait for a free (habituation) pellet
 HAB_ITI_HIGH = 60               # s maximum wait for a free (habituation) pellet
 HAB_CUE_DELAY = 2               # s between Cue ON and pellet delivery (free reward)
@@ -394,12 +397,34 @@ class HabCueOn:    # StateID = 125
 # Shared by both the active-lever reward path and the free-reward (Habituation) path.
 class PelletDrop:    # StateID = 130
     def s_State_enter():
-        p_Rig.Pellet_Disp.turnOn()
+        p_Rig.Fire.turnOn()
         time.sleep(PELLET_PULSE)
-        p_Rig.Pellet_Disp.turnOff()
+        p_Rig.Fire.turnOff()
         p_Metric.Rewards.inc()
         log_event('Reward_Delivered_%s' % reward_source)
         p_Rig.Left_Cue.turnOff()
         p_Rig.Right_Cue.turnOff()
         p_Rig.HouseLight.turnOn()
-        p_State.switch(WaitPress)
+# After an active-lever reward, lock out reward delivery for POST_REWARD_TIMEOUT
+# seconds (presses are still logged). Free (Habituation) rewards return straight
+# to WaitPress.
+        if reward_source == 'Active':
+            p_State.switch(RewardTimeout)
+        else:
+            p_State.switch(WaitPress)
+
+# Post-reward lockout: HouseLight stays ON but presses earn no FR credit and no reward
+# for POST_REWARD_TIMEOUT seconds. Presses are counted and logged only. On expiry the
+# task returns to WaitPress, which opens a fresh response window.
+class RewardTimeout:    # StateID = 140
+    def s_State_enter():
+        p_Rig.HouseLight.turnOn()
+        p_State.setTimeout(POST_REWARD_TIMEOUT, WaitPress)
+
+    def s_Left_Lever_Press_rise():
+        count_press('L')
+        log_event('Press_During_RewardTimeout_L')
+
+    def s_Right_Lever_Press_rise():
+        count_press('R')
+        log_event('Press_During_RewardTimeout_R')
