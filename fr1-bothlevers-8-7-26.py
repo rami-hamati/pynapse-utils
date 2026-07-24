@@ -61,6 +61,7 @@
 #
 
 %gui qt
+import os
 import random
 import time
 from time import perf_counter
@@ -87,24 +88,7 @@ class SaveDialog(QDialog):
         if name[0] == '':
             self.close()
             return
-        rows = [
-            ('Reward Type:,', [REWARD_TYPE]),
-            ('Box ID:,', [BOX_ID]),
-            ('Subject ID:,', [p_Control.Subject_ID.read()]),
-            ('Date:,', [session_date]),
-            ('Event Number:,', list(range(1, p_Metric.EventNum.read() + 1))),
-            ('Event Time (s):, ', event_times),
-            ('Event Type:, ', event_types),
-            ('Active Lever:,', [active_lever_label()]),
-            ('FR Ratio:,', [p_Control.FR_Ratio.read()]),
-            ('Delay Duration:,', [p_Control.Delay_Duration.read()]),
-            ('Habituation:,', ['ON' if p_Control.Habituation.read() == 1 else 'OFF']),
-            ('Total Left Presses:,', [p_Metric.LeftPressCount.read()]),
-            ('Total Right Presses:,', [p_Metric.RightPressCount.read()]),
-            ('Total Rewards:,', [p_Metric.Rewards.read()]),
-        ]
-        with open(name[0] + '.txt', 'w') as f:
-            f.write('\n'.join(label + ','.join(map(str, values)) for label, values in rows))
+        write_data_file(name[0] + '.txt')
         self.close()
 
 #creating a window to monitor behaviour
@@ -156,6 +140,43 @@ PELLET_PULSE = 2                # s TTL pulse duration for Pellet_Disp
 HAB_ITI_LOW = 20                # s minimum wait for a free (habituation) pellet
 HAB_ITI_HIGH = 60               # s maximum wait for a free (habituation) pellet
 HAB_CUE_DELAY = 2               # s between Cue ON and pellet delivery (free reward)
+AUTOSAVE_DIR = os.path.join(os.path.expanduser('~'), 'Documents', 'vapour_training')  # folder every session is auto-saved into (Windows: C:\Users\<user>\Documents\pynapse_data)
+
+def build_data_rows():
+    # Shared by manual save (SaveDialog) and autosave. Reads current session state.
+    return [
+        ('Reward Type:,', [REWARD_TYPE]),
+        ('Box ID:,', [BOX_ID]),
+        ('Subject ID:,', [p_Control.Subject_ID.read()]),
+        ('Date:,', [session_date]),
+        ('Event Number:,', list(range(1, p_Metric.EventNum.read() + 1))),
+        ('Event Time (s):, ', event_times),
+        ('Event Type:, ', event_types),
+        ('Active Lever:,', [active_lever_label()]),
+        ('FR Ratio:,', [p_Control.FR_Ratio.read()]),
+        ('Delay Duration:,', [p_Control.Delay_Duration.read()]),
+        ('Habituation:,', ['ON' if p_Control.Habituation.read() == 1 else 'OFF']),
+        ('Total Left Presses:,', [p_Metric.LeftPressCount.read()]),
+        ('Total Right Presses:,', [p_Metric.RightPressCount.read()]),
+        ('Total Rewards:,', [p_Metric.Rewards.read()]),
+    ]
+
+def write_data_file(filepath):
+    # Write the current session data to filepath (creating parent folders as needed).
+    os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
+    rows = build_data_rows()
+    with open(filepath, 'w') as f:
+        f.write('\n'.join(label + ','.join(map(str, values)) for label, values in rows))
+    return filepath
+
+def autosave_data():
+    # Auto-save the session to AUTOSAVE_DIR with a Box/Subject/timestamp filename.
+    subject = str(p_Control.Subject_ID.read()).strip() or 'NA'
+    stamp = time.strftime('%Y%m%d_%H%M%S')
+    filename = 'Box%d_%s_%s.txt' % (BOX_ID, subject, stamp)
+    path = write_data_file(os.path.join(AUTOSAVE_DIR, filename))
+    print('Autosaved data to:', path)
+    return path
 
 def log_event(evt_type):
     global session_start_time
@@ -289,6 +310,7 @@ class Always:    # StateID = 0
         p_Rig.Left_Cue.turnOff()
         p_Rig.Right_Cue.turnOff()
         p_Rig.Pellet_Disp.turnOff()
+        autosave_data()
         save.show()
         print('Task Complete.')
 
