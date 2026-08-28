@@ -417,12 +417,18 @@ class HabCueOn:    # StateID = 125
         count_press('R')
         log_event('Press_During_Cue_R')
 
-# Deliver the pellet, close out the cue(s), and return HouseLight to ON.
+# Deliver the pellet: fire the TTL pulse then hand off to PelletOff.
+# Uses a non-blocking setTimeout for the pulse width (never time.sleep, which would
+# freeze the Pynapse processing loop and abort the task for longer pulses).
 # Shared by both the active-lever reward path and the free-reward (Habituation) path.
 class PelletDrop:    # StateID = 130
     def s_State_enter():
         p_Rig.Fire.turnOn()
-        time.sleep(PELLET_PULSE)
+        p_State.setTimeout(PELLET_PULSE, PelletOff)
+
+# End the TTL pulse, close out the cue(s), and return HouseLight to ON.
+class PelletOff:    # StateID = 135
+    def s_State_enter():
         p_Rig.Fire.turnOff()
         p_Metric.Rewards.inc()
         log_event('Reward_Delivered_%s' % reward_source)
